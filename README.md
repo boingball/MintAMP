@@ -1,7 +1,7 @@
 # MintAMP — Mini Internet Amiga Media Player
 
 [![Build](https://github.com/boingball/MintAMP/actions/workflows/build.yml/badge.svg)](https://github.com/boingball/MintAMP/actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/version-2.0-brightgreen)
+![Version](https://img.shields.io/badge/version-2.0.1-brightgreen)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen)
 ![AmigaOS](https://img.shields.io/badge/AmigaOS-3.0%2B-F28C28)
 ![CPU](https://img.shields.io/badge/CPU-68030%20%7C%2068040%20%7C%2068060-2F74C0)
@@ -43,8 +43,8 @@ compatibility limits.
 
 | Installed CPU | Release drawer | Notes |
 |---|---|---|
-| 68030 or 68040 | `MintAMP-v2.0-68030` | Established full-result m68k assembly paths. |
-| 68060 | `MintAMP-v2.0-68060` | Dedicated 68060-safe and 68060-optimised player and decoder paths. |
+| 68030 or 68040 | `MintAMP-v2.0.1-68030` | Established full-result m68k assembly paths. |
+| 68060 | `MintAMP-v2.0.1-68060` | Dedicated 68060-safe and 68060-optimised player and decoder paths. |
 
 Each drawer contains every front end:
 
@@ -95,7 +95,7 @@ make -f Makefile.amiga release \
   RADIO=1 \
   SSL=1 \
   SSLCERTS=1 \
-  RELEASE_NAME=MintAMP-v2.0-68030
+  RELEASE_NAME=MintAMP-v2.0.1-68030
 
 # Keep the first release drawer, but remove CPU-specific objects.
 make -f Makefile.amiga clean
@@ -106,7 +106,7 @@ make -f Makefile.amiga release \
   RADIO=1 \
   SSL=1 \
   SSLCERTS=1 \
-  RELEASE_NAME=MintAMP-v2.0-68060
+  RELEASE_NAME=MintAMP-v2.0.1-68060
 ```
 
 The clean between builds is required so 68030 objects are not reused in the

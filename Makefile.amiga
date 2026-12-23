@@ -186,7 +186,7 @@ SKINR_TARGET ?= MintAMP-SR
 SKIN ?= 0
 
 RELEASE_ROOT ?= release
-RELEASE_NAME ?= MintAMP-v2.0-680$(CPU)
+RELEASE_NAME ?= MintAMP-v2.0.1-680$(CPU)
 RELEASE_DIR := $(RELEASE_ROOT)/$(RELEASE_NAME)
 RELEASE_ICON_SOURCE ?= artassets/MintAMP-v1.1-680$(CPU).info
 RELEASE_README_SOURCE ?= MintAMP2.readme
@@ -409,10 +409,12 @@ prof030: $(PROF030_TARGET)
 
 # Separate executables reuse the existing frontend/link recipes, including
 # task-safe allocation and the exact-binary libnix ___free_all fix.
-sgt:
-	$(MAKE) -f Makefile.amiga gui SKIN=1 GUI_TARGET="$(SKINGT_TARGET)"
-sr:
-	$(MAKE) -f Makefile.amiga guir SKIN=1 GUIR_TARGET="$(SKINR_TARGET)"
+# The decoders are a prerequisite here, not in the two sub-makes: under -j those
+# ran decoders/Makefile at the same time and broke each other's files.
+sgt: decoder-modules
+	$(MAKE) -f Makefile.amiga "$(SKINGT_TARGET)" SKIN=1 GUI_TARGET="$(SKINGT_TARGET)"
+sr: decoder-modules
+	$(MAKE) -f Makefile.amiga "$(SKINR_TARGET)" SKIN=1 GUIR_TARGET="$(SKINR_TARGET)"
 skins: sgt sr
 
 .PHONY: launcher
