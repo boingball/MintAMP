@@ -7,13 +7,21 @@ Requires:     68030+; TCP/IP for radio; util/libs/AmiSSL-v5-OS3.lha for HTTPS
 Architecture: m68k-amigaos >= 3.0.0
 
 
-MintAMP - Mini Internet Amiga Media Player
-==========================================
+MintAMP Classic - Mini Internet Amiga Media Player
+==================================================
 
 MintAMP is a lightweight multiformat audio player and internet radio client
 for classic Amiga computers. It uses fixed-point decoders designed for m68k
 systems and outputs directly through Paula using audio.device, so AHI and a
 sound card are not required.
+
+This is MintAMP Classic, the player with the plain Workbench window. It has
+its own releases and still gets fixes, so there is no need to change if you
+like it as it is.
+
+MintAMP 2 is a separate archive, mus/play/MintAMP2.lha. It adds Winamp skins,
+an MP3 equaliser and a spectrum analyser. You can keep both: see "Classic and
+MintAMP 2 Together" below.
 
 This archive contains two complete MintAMP drawers:
 
@@ -113,6 +121,14 @@ Keep every file inside the selected drawer together. Its layout is:
 Start MintAMP or MintAMP-GT from Workbench. For internet radio, start the
 TCP/IP stack first. Install AmiSSL from util/libs/AmiSSL-v5-OS3.lha to play
 HTTPS stations.
+
+Classic and MintAMP 2 Together
+------------------------------
+
+Keep each version in its own drawer, with its own decoders. Both can be
+installed at the same time. They share their playback settings and radio
+favourites, so a change saved in one can appear in the other. MintAMP 2
+keeps its skin settings separately.
 
 Command-Line Edition
 --------------------
