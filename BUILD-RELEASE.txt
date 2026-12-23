@@ -61,4 +61,6 @@ headroom: test each drawer on a real 68030 and 68060 (audio.device playback,
 skin and Classic windows, radio over HTTPS) before uploading to Aminet.
 
 Aminet upload: archive release/MintAMP-v2.0.1-68030, release/MintAMP-v2.0.1-68060
-and their .info files together, and upload release/MintAMP.readme beside it.
+and their .info files together as MintAMP2.lha, and upload
+release/MintAMP.readme beside it as MintAMP2.readme. MintAMP.lha on Aminet is
+MintAMP Classic, from the classic branch: do not replace it.
