@@ -429,7 +429,10 @@ static void radio_net_worker_entry(void)
         radio_amissl_lifecycle_diag("InitAmiSSLMaster-via-OpenAmiSSLTags-before", 0, NULL, NULL);
         radio_amissl_lifecycle_diag("OpenAmiSSL-before", 0, NULL, NULL);
         radio_amissl_lifecycle_diag("InitAmiSSL-before", 0, NULL, NULL);
-        if (OpenAmiSSLTags(AMISSL_CURRENT_VERSION,
+        /* The first argument is the oldest AmiSSL that will do, not the one we
+         * were built with: AMISSL_CURRENT_VERSION refuses every user whose
+         * AmiSSL is older than our SDK. AMISSL_V3xx is AmiSSL 5.1. */
+        if (OpenAmiSSLTags(AMISSL_V3xx,
                            AmiSSL_UsesOpenSSLStructs, TRUE,
                            AmiSSL_InitAmiSSL, TRUE,
                            AmiSSL_GetAmiSSLBase, (ULONG)&AmiSSLBase,
@@ -1808,7 +1811,8 @@ static int radio_net_worker_amissl_ready(RadioStream *rs)
         return -1;
     }
     if (!AmiSSLBase || !SocketBase) {
-        set_error(rs, "AmiSSL unavailable: network worker not running");
+        set_error(rs, SocketBase ? "HTTPS radio needs AmiSSL 5.1 or newer"
+                                 : "AmiSSL unavailable: network worker not running");
         return -1;
     }
     return 0;
