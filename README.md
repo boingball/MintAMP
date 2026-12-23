@@ -17,6 +17,8 @@
 
 **A complete multiformat player and internet-radio client for classic AmigaOS.** MintAMP plays local audio, searches and streams internet radio, displays live metadata and station artwork, and outputs directly through Paula using `audio.device` — no AHI or sound card required.
 
+> **Two versions, your choice.** This is **MintAMP Classic**, the player with the plain Workbench window. It has its own releases and still gets fixes. **[MintAMP 2](https://github.com/boingball/MintAMP/tree/2.0)** adds Winamp skins, an equaliser and visualisers. You can keep both, each in its own drawer.
+
 MintAMP ships with ReAction/ClassAct, GadTools and command-line editions. Its fixed-point playback engine and modular decoders have separate 68030/68040 and dedicated 68060 builds for real classic hardware and emulators.
 
 [Build guide](docs/building-amiga.md) · [Optimization status](docs/optimization-status.md) · [Release recipe](BUILD-RELEASE.txt) · [CI builds](https://github.com/boingball/MintAMP/actions/workflows/build.yml) · [Decoder details](#decoder-modules)
