@@ -12,7 +12,7 @@
 
 /* AmigaOS Version command metadata. */
 static const char gMintAmpLaunchVersionTag[] __attribute__((used)) =
-	"\0$VER: MintAMP-Launch 2.0.1 (23.12.2026)";
+	"\0$VER: MintAMP-Launch 2.0.2 (24.12.2026)";
 static int message(int wb,const char *text)
 {
     if (wb) {

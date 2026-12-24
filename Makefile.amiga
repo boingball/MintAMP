@@ -186,7 +186,7 @@ SKINR_TARGET ?= MintAMP-SR
 SKIN ?= 0
 
 RELEASE_ROOT ?= release
-RELEASE_NAME ?= MintAMP-v2.0.1-680$(CPU)
+RELEASE_NAME ?= MintAMP-v2.0.2-680$(CPU)
 RELEASE_DIR := $(RELEASE_ROOT)/$(RELEASE_NAME)
 RELEASE_ICON_SOURCE ?= artassets/MintAMP-v1.1-680$(CPU).info
 RELEASE_README_SOURCE ?= MintAMP2.readme
@@ -449,7 +449,7 @@ fast030-halfasm-test: $(FAST030_HALFASM_TEST_TARGET)
 
 gui-halfasm-test: $(GUI_HALFASM_TEST_TARGET)
 
-$(GUI_TARGET): interface_prefs.h launch_options.h $(GUI_EXTRA_DEPS) $(GUI_SOURCES) amiga_mp3dec.c integer_stats.h gadtools_radio_layout.h $(DECODER_SOURCES) $(FAST030_ASM_SOURCES) $(LIBNIX_FREEALL_COMPAT_SOURCES)
+$(GUI_TARGET): interface_prefs.h launch_options.h $(GUI_EXTRA_DEPS) $(GUI_SOURCES) amiga_mp3dec.c integer_stats.h artwork_scale.h gadtools_radio_layout.h $(DECODER_SOURCES) $(FAST030_ASM_SOURCES) $(LIBNIX_FREEALL_COMPAT_SOURCES)
 	set -e; \
 	trap 'rm -f $@.freeall-discovery $@.freeall-heads' EXIT; \
 	$(CC) $(FAST030_CFLAGS) $(CPPFLAGS_COMMON) $(RADIO_CPPFLAGS) $(FAST030_CPPFLAGS) $(PROBE_CPPFLAGS) $(SSL_CPPFLAGS) $(SSLCERTS_CPPFLAGS) $(PNG_CPPFLAGS) $(DEBUG_CPPFLAGS) $(FREEALL_PROBE_CPPFLAGS) $(EXTRA_CFLAGS) \
@@ -466,7 +466,7 @@ $(GUI_TARGET): interface_prefs.h launch_options.h $(GUI_EXTRA_DEPS) $(GUI_SOURCE
 # MintAMP — ReAction/ClassAct frontend.  Built with the same fast030 ASM path
 # as the GadTools GUI since it targets 030+/3.5/3.9 machines.  minimp3r.c
 # #includes amiga_mp3dec.c, so only the shared decoder modules are linked.
-$(GUIR_TARGET): interface_prefs.h launch_options.h $(GUI_EXTRA_DEPS) $(GUIR_SOURCES) amiga_mp3dec.c integer_stats.h $(DECODER_SOURCES) $(FAST030_ASM_SOURCES) $(LIBNIX_FREEALL_COMPAT_SOURCES)
+$(GUIR_TARGET): interface_prefs.h launch_options.h $(GUI_EXTRA_DEPS) $(GUIR_SOURCES) amiga_mp3dec.c integer_stats.h artwork_scale.h $(DECODER_SOURCES) $(FAST030_ASM_SOURCES) $(LIBNIX_FREEALL_COMPAT_SOURCES)
 	set -e; \
 	trap 'rm -f $@.freeall-discovery $@.freeall-heads' EXIT; \
 	$(CC) $(FAST030_CFLAGS) $(CPPFLAGS_COMMON) $(RADIO_CPPFLAGS) $(FAST030_CPPFLAGS) $(PROBE_CPPFLAGS) $(SSL_CPPFLAGS) $(SSLCERTS_CPPFLAGS) $(PNG_CPPFLAGS) $(DEBUG_CPPFLAGS) $(FREEALL_PROBE_CPPFLAGS) $(EXTRA_CFLAGS) \
@@ -658,6 +658,12 @@ radio-favourites-test:
 		-o radio_favourites_test
 	./radio_favourites_test
 
+# Host test for artwork scaling and the plain window's choice of colours.
+artwork-scale-test:
+	$(HOSTCC) -O2 -std=gnu89 -Wall -Wextra tests/artwork_scale_test.c \
+		-o artwork_scale_test
+	./artwork_scale_test
+
 # Host test for M3U/PLS playlist reading and writing used by both GUIs.
 playlist-format-test:
 	$(HOSTCC) -O2 -std=gnu99 tests/playlist_format_test.c \
@@ -743,7 +749,7 @@ clean:
 	rm -f mp3_decode_hash_test mp3_decode_hash_test60 fdct32_lowbands_test fdct32_lowbands_test60 polyphase_stride3_reduced_test polyphase_stride3_reduced_test60 MintAMP-Launch interface_prefs_test launch_options_test skin_performance_test skin_sprite_test skin_controls_test skin_eq_decode_test integer_stats_test gadtools_radio_layout_test display_text_test radio_favourites_test $(SKINGT_TARGET) $(SKINR_TARGET) skin_format_test $(TARGET) $(FAST030_TARGET) $(PROF030_TARGET) $(FAST030_HALFASM_TEST_TARGET) $(GUI_TARGET) $(GUIR_TARGET) $(GUI_TARGET).freeall-discovery $(GUIR_TARGET).freeall-discovery $(GUI_TARGET).freeall-heads $(GUIR_TARGET).freeall-heads $(GUI_HALFASM_TEST_TARGET) \
 		amissl_https_get amissl_ssl_free_repro amissl_spawn_repro amissl_exec_repro amissl_child_worker_repro rb_stream_probe_test \
 		aac_mulshift60_ref_test ogg_mulshift60_ref_test wma_mulshift030_ref_test wma_mulshift060_ref_test \
-		flac_lpc030_ref_test flac_lpc060_ref_test polyphase60_ref_test radio_metadata_test radio_oggflac_test playlist_format_test \
+		flac_lpc030_ref_test flac_lpc060_ref_test polyphase60_ref_test radio_metadata_test radio_oggflac_test playlist_format_test artwork_scale_test \
 		mpeg25_decode_test
 	$(MAKE) -C decoders clean
 

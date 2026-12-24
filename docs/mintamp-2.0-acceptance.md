@@ -45,7 +45,7 @@ before the Aminet upload.
 - Ordinary skin mouse releases write ENV (RAM); ENVARC persistence and shared
   interface preferences flush at clean shutdown after the decoder is retired.
   Forced termination may lose the latest disk preferences.
-- Application version is 2.0.1 (`Version MintAMP-SR` etc. report it); CPU drawers
+- Application version is 2.0.2 (`Version MintAMP-SR` etc. report it); CPU drawers
   carry the launcher, mint-leaf skin, legacy methods, matched modules and
   documentation.
 
