@@ -3488,7 +3488,7 @@ static int DecodeFaviconPngToGrey(const unsigned char *pngData, unsigned long pn
 			}
 		}
 	}
-	ArtworkFillGaps(greyOut, rgbOut, greyCount, outW, outH, (int)width, (int)height);
+	ArtworkFillGaps(greyOut, rgbOut, greyCount, outW, outH, (int)pw, (int)ph);
 	return 0;
 }
 #endif /* ENABLE_PNG_ARTWORK */
@@ -3583,7 +3583,7 @@ static int DecodeFaviconWebpToGrey(const unsigned char *webpData, unsigned long 
 			}
 		}
 	}
-	ArtworkFillGaps(greyOut, rgbOut, greyCount, outW, outH, (int)width, (int)height);
+	ArtworkFillGaps(greyOut, rgbOut, greyCount, outW, outH, (int)pw, (int)ph);
 	return 0;
 }
 #endif /* ENABLE_WEBP_ARTWORK */
