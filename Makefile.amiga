@@ -615,6 +615,12 @@ radio-favourites-test:
 		-o radio_favourites_test
 	./radio_favourites_test
 
+# Host test for artwork scaling and the plain window's choice of colours.
+artwork-scale-test:
+	$(HOSTCC) -O2 -std=gnu89 -Wall -Wextra tests/artwork_scale_test.c \
+		-o artwork_scale_test
+	./artwork_scale_test
+
 # Host test for M3U/PLS playlist reading and writing used by both GUIs.
 playlist-format-test:
 	$(HOSTCC) -O2 -std=gnu99 tests/playlist_format_test.c \
@@ -691,6 +697,6 @@ clean:
 	rm -f $(TARGET) $(FAST030_TARGET) $(PROF030_TARGET) $(FAST030_HALFASM_TEST_TARGET) $(GUI_TARGET) $(GUIR_TARGET) $(GUI_TARGET).freeall-discovery $(GUIR_TARGET).freeall-discovery $(GUI_TARGET).freeall-heads $(GUIR_TARGET).freeall-heads $(GUI_HALFASM_TEST_TARGET) \
 		amissl_https_get amissl_ssl_free_repro amissl_spawn_repro amissl_exec_repro amissl_child_worker_repro rb_stream_probe_test \
 		aac_mulshift60_ref_test ogg_mulshift60_ref_test wma_mulshift030_ref_test wma_mulshift060_ref_test \
-		flac_lpc030_ref_test flac_lpc060_ref_test polyphase60_ref_test radio_metadata_test radio_oggflac_test playlist_format_test \
+		flac_lpc030_ref_test flac_lpc060_ref_test polyphase60_ref_test radio_metadata_test radio_oggflac_test playlist_format_test artwork_scale_test \
 		mpeg25_decode_test
 	$(MAKE) -C decoders clean
