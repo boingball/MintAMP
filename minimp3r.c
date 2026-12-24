@@ -80,6 +80,7 @@ static char gSkinPendingUrl[512];
 #include "radio_browser_controller.h"
 #include "radio_browser_http.h"
 #include "playlist_format.h"
+#include "artwork_scale.h"
 #include "radio_favourites.h"
 
 /* See the matching comment in amiga_mp3gui.c's GUI_ENV_PREFIX: bare name,
@@ -88,16 +89,16 @@ static char gSkinPendingUrl[512];
  * in here doubled up into a malformed path that silently failed to persist
  * across reboots while the plain ENV: (RAM) write kept working. */
 #define MR_ENV_PREFIX "MintAMP"
-#define MINTAMP_VERSION "2.0.1"
+#define MINTAMP_VERSION "2.0.2"
 #define MR_SETTINGS_VERSION 1
 #define MR_RADIO_FAV_MAX 50
 
 /* AmigaOS Version command metadata; unrelated to MR_SETTINGS_VERSION. */
 static const char gMintAmpVersionTag[] __attribute__((used)) =
 #ifdef MINTAMP_SKIN
-	"\0$VER: MintAMP-SR " MINTAMP_VERSION " (23.12.2026)";
+	"\0$VER: MintAMP-SR " MINTAMP_VERSION " (24.12.2026)";
 #else
-	"\0$VER: MintAMP " MINTAMP_VERSION " (23.12.2026)";
+	"\0$VER: MintAMP " MINTAMP_VERSION " (24.12.2026)";
 #endif
 #if !defined(__AROS__) && !defined(MR_DISABLE_CIA_FILTER)
 #define MR_ENABLE_CIA_FILTER 1
@@ -3925,6 +3926,7 @@ render_preview:
 	for (i = 0; i < width * height; i++) { int x = i % width, y = i / width, dst = (y * outH / height) * outW + (x * outW / width); int yb = (y * comp[0].v * comp[0].bh) / height / comp[0].v, xb = (x * comp[0].h * comp[0].bw) / width / comp[0].h; int Y = 128 + (dc[0][yb * comp[0].bw + xb] * (int)qdc[comp[0].tq] + 4) / 8; int R = Y, G = Y, B = Y; if (Y < 0) Y = 0; else if (Y > 255) Y = 255; if (comps == 3 && comp[1].haveDc && comp[2].haveDc) { int cbx = x * comp[1].bw / width, cby = y * comp[1].bh / height, crx = x * comp[2].bw / width, cry = y * comp[2].bh / height; int Cb = 128 + (dc[1][cby * comp[1].bw + cbx] * (int)qdc[comp[1].tq] + 4) / 8; int Cr = 128 + (dc[2][cry * comp[2].bw + crx] * (int)qdc[comp[2].tq] + 4) / 8; R = Y + ((359 * (Cr - 128)) >> 8); G = Y - ((88 * (Cb - 128) + 183 * (Cr - 128)) >> 8); B = Y + ((454 * (Cb - 128)) >> 8); if (R<0)R=0; else if(R>255)R=255; if(G<0)G=0; else if(G>255)G=255; if(B<0)B=0; else if(B>255)B=255; }
 		greyAccum[dst] += (77UL * R + 150UL * G + 29UL * B + 128UL) >> 8; rAccum[dst] += R; gAccum[dst] += G; bAccum[dst] += B; if (greyCount[dst] != 0xffff) greyCount[dst]++; }
 	for (i = 0; i < outW * outH; i++) if (greyCount[i]) { unsigned short c = greyCount[i]; greyOut[i] = (unsigned char)((greyAccum[i] + c / 2) / c); if (rgbOut) { rgbOut[i*3] = (unsigned char)((rAccum[i] + c / 2) / c); rgbOut[i*3+1] = (unsigned char)((gAccum[i] + c / 2) / c); rgbOut[i*3+2] = (unsigned char)((bAccum[i] + c / 2) / c); } }
+	ArtworkFillGaps(greyOut, rgbOut, greyCount, outW, outH, width, height);
 	if (laterScanFailed) RADIO_DBG(printf("radio-art: progressive JPEG later scan failed, keeping luma preview\n");)
 	if (comps == 3 && comp[1].haveDc && comp[2].haveDc) RADIO_DBG(printf("radio-art: progressive JPEG colour DC preview used\n");)
 	else if (comps == 4) RADIO_DBG(printf("radio-art: progressive JPEG 4-component DC preview using component 0 greyscale\n");)
@@ -4023,6 +4025,7 @@ static int DecodeJpegToGrey(const unsigned char *jpegData, unsigned long jpegByt
 				rgbOut[i * 3 + 2] = (unsigned char)((bAccum[i] + (c / 2)) / c);
 			}
 		}
+	ArtworkFillGaps(greyOut, rgbOut, greyCount, outW, outH, info.m_width, info.m_height);
 	pjpeg_decode_free();
 	return 0;
 }
@@ -4061,7 +4064,8 @@ static void ReleaseArtColorPens(MrApp *app)
 static void BuildArtColorPens(MrApp *app)
 {
 	struct ColorMap *cm;
-	int i;
+	unsigned long chosen[MR_ART_COLOR_CACHE];
+	int i, colours;
 	static const unsigned char bayer[8][8] = {
 		{0,32,8,40,2,34,10,42},{48,16,56,24,50,18,58,26},{12,44,4,36,14,46,6,38},{60,28,52,20,62,30,54,22},
 		{3,35,11,43,1,33,9,41},{51,19,59,27,49,17,57,25},{15,47,7,39,13,45,5,37},{63,31,55,23,61,29,53,21}
@@ -4073,25 +4077,20 @@ static void BuildArtColorPens(MrApp *app)
 	if (!cm)
 		return;
 
-	/* Pass 1: cache the first unique source colours we can obtain pens for.
-	 * The artwork usually has many more than 64 colours, so later pixels must
-	 * be matched to the nearest cached colour instead of falling back to grey. */
-	for (i = 0; i < MR_ART_W * MR_ART_H; i++) {
-		const unsigned char *p = &app->artRGBBuf[i * 3];
-		unsigned long key = ((unsigned long)p[0] << 16) | ((unsigned long)p[1] << 8) | p[2];
-		int j;
-		for (j = 0; j < app->artPenCacheUsed; j++)
-			if (app->artPenCache[j].key == key)
-				break;
-		if (j == app->artPenCacheUsed && app->artPenCacheUsed < MR_ART_COLOR_CACHE) {
-			ULONG r32 = (ULONG)p[0] | ((ULONG)p[0] << 8) | ((ULONG)p[0] << 16) | ((ULONG)p[0] << 24);
-			ULONG g32 = (ULONG)p[1] | ((ULONG)p[1] << 8) | ((ULONG)p[1] << 16) | ((ULONG)p[1] << 24);
-			ULONG b32 = (ULONG)p[2] | ((ULONG)p[2] << 8) | ((ULONG)p[2] << 16) | ((ULONG)p[2] << 24);
-			app->artPenCache[j].key = key;
-			app->artPenCache[j].pen = ObtainBestPen(cm, r32, g32, b32,
-				OBP_FailIfBad, (Tag)FALSE, TAG_DONE);
-			app->artPenCacheUsed++;
-		}
+	/* Pass 1: ask the screen for the colours that best stand for the whole
+	 * picture.  Taking the first 64 found from the top gave a cover with a
+	 * blue sky nothing but blues. */
+	colours = ArtworkChooseColours(app->artRGBBuf, MR_ART_W * MR_ART_H, chosen,
+		MR_ART_COLOR_CACHE);
+	for (i = 0; i < colours; i++) {
+		ULONG r = (chosen[i] >> 16) & 0xff;
+		ULONG g = (chosen[i] >> 8) & 0xff;
+		ULONG b = chosen[i] & 0xff;
+		app->artPenCache[i].key = chosen[i];
+		app->artPenCache[i].pen = ObtainBestPen(cm, r * 0x01010101UL,
+			g * 0x01010101UL, b * 0x01010101UL,
+			OBP_FailIfBad, (Tag)FALSE, TAG_DONE);
+		app->artPenCacheUsed++;
 	}
 	if (!app->artPenCacheUsed)
 		return;
@@ -4167,11 +4166,10 @@ static int LoadArtworkCache(MrApp *app)
 	if (!f)
 		return 0;
 	if (fread(hdr, 1, sizeof(hdr), f) == sizeof(hdr) &&
-		memcmp(hdr, "M3AG64\0", 7) == 0 && (hdr[7] == 1 || hdr[7] == 2) &&
+		memcmp(hdr, "M3AG64\0", 7) == 0 && hdr[7] == 3 &&
 		fread(app->artGreyBuf, 1, MR_ART_W * MR_ART_H, f) == MR_ART_W * MR_ART_H) {
 		int i;
-		if (hdr[7] != 2 ||
-			fread(app->artRGBBuf, 1, MR_ART_W * MR_ART_H * 3, f) != MR_ART_W * MR_ART_H * 3)
+		if (fread(app->artRGBBuf, 1, MR_ART_W * MR_ART_H * 3, f) != MR_ART_W * MR_ART_H * 3)
 			for (i = 0; i < MR_ART_W * MR_ART_H; i++)
 				app->artRGBBuf[i * 3] = app->artRGBBuf[i * 3 + 1] = app->artRGBBuf[i * 3 + 2] = app->artGreyBuf[i];
 		fclose(f);
@@ -4186,7 +4184,8 @@ static void SaveArtworkCache(MrApp *app)
 {
 	char dir[64], path[MR_MAX_PATH];
 	FILE *f;
-	static const unsigned char hdr[8] = { 'M','3','A','G','6','4','\0', 2 };
+	/* Version 3: small pictures have no gaps.  Older files are decoded again. */
+	static const unsigned char hdr[8] = { 'M','3','A','G','6','4','\0', 3 };
 	if (!app->artCacheEnabled || !app->inputName[0] || !app->artValid)
 		return;
 	SafeCopy(dir, sizeof(dir), "PROGDIR:ArtCache");
@@ -4416,6 +4415,7 @@ static int DecodePngToGrey(const unsigned char *pngData, unsigned long pngBytes,
 				rgbOut[i * 3 + 2] = (unsigned char)((bAccum[i] + (c / 2)) / c);
 			}
 		}
+	ArtworkFillGaps(greyOut, rgbOut, greyCount, outW, outH, (int)pw, (int)ph);
 	return 0;
 }
 #endif /* ENABLE_PNG_ARTWORK */
@@ -4504,6 +4504,7 @@ static int DecodeWebpToGrey(const unsigned char *webpData, unsigned long webpByt
 				rgbOut[i * 3 + 2] = (unsigned char)((bAccum[i] + (c / 2)) / c);
 			}
 		}
+	ArtworkFillGaps(greyOut, rgbOut, greyCount, outW, outH, (int)pw, (int)ph);
 	return 0;
 }
 #endif /* ENABLE_WEBP_ARTWORK */
@@ -4627,6 +4628,7 @@ static int DecodeIcoDibToGrey(const unsigned char *dib, unsigned long dibBytes,
 				rgbOut[i * 3 + 2] = (unsigned char)((bAccum[i] + (c / 2)) / c);
 			}
 		}
+	ArtworkFillGaps(greyOut, rgbOut, greyCount, outW, outH, (int)width, (int)height);
 	return 0;
 }
 

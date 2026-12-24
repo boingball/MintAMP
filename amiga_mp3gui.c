@@ -223,6 +223,7 @@ static char gSupportedExtPattern[512];
 #include "radio_stream.h"
 #include "radio_browser_controller.h"
 #include "playlist_format.h"
+#include "artwork_scale.h"
 #include "radio_favourites.h"
 #ifndef OBP_FailIfBad
 #define OBP_FailIfBad (TAG_USER + 0x01L)
@@ -276,7 +277,7 @@ static void GuiTaskIdentityLog(const char *phase)
 
 #define HELIXAMP3_MAX_PATH 256
 #define HELIXAMP3_ARGC_MAX 28
-#define MINTAMP_GT_VERSION "2.0.1"
+#define MINTAMP_GT_VERSION "2.0.2"
 #define HELIXAMP3_SETTINGS_VERSION 2
 #define HELIXAMP3_RADIO_FAV_MAX 50
 #define HELIXAMP3_QUALITY_MIN 0
@@ -287,9 +288,9 @@ static void GuiTaskIdentityLog(const char *phase)
  * schema version above: release numbering does not imply a settings migration. */
 static const char gMintAmpGtVersionTag[] __attribute__((used)) =
 #ifdef MINTAMP_SKIN
-	"\0$VER: MintAMP-SGT " MINTAMP_GT_VERSION " (23.12.2026)";
+	"\0$VER: MintAMP-SGT " MINTAMP_GT_VERSION " (24.12.2026)";
 #else
-	"\0$VER: MintAMP-GT " MINTAMP_GT_VERSION " (23.12.2026)";
+	"\0$VER: MintAMP-GT " MINTAMP_GT_VERSION " (24.12.2026)";
 #endif
 /* Bare name, no explicit "ENV:"/"ENVARC:" device prefix -- SaveEnvString()
  * below passes this through SetVar() with GVF_GLOBAL_ONLY (writes ENV:) and
@@ -2784,6 +2785,8 @@ static int DecodeJpegToGreyMode(const unsigned char *jpegData, unsigned long jpe
 			greyOut[i] = (unsigned char)((greyAccum[i] +
 				(greyCount[i] / 2)) / greyCount[i]);
 	}
+	ArtworkFillGaps(greyOut, NULL, greyCount, outW, outH,
+		info.m_width, info.m_height);
 	pjpeg_decode_free();
 	if (elapsedMicros)
 		*elapsedMicros = ArtElapsedMicros(t0s, t0u);
@@ -2950,6 +2953,8 @@ static void FinishArtDecode(HelixAmp3Gui *gui, int ok)
 #endif
 			}
 		}
+		ArtworkFillGaps(st->greyOut, gui->artRGBBuf, st->greyCount, ART_W, ART_H,
+			st->info.m_width, st->info.m_height);
 		memcpy(gui->artGreyBuf, st->greyOut, ART_W * ART_H);
 		gui->artValid = 1;
 		if (gui->artColorEnabled)
@@ -3123,14 +3128,13 @@ static int LoadArtworkCache(HelixAmp3Gui *gui)
 		return 0;
 	if (fread(hdr, 1, sizeof(hdr), f) == sizeof(hdr) &&
 		memcmp(hdr, "M3AG64\0", 7) == 0 &&
-		(hdr[7] == 1 || hdr[7] == 2) &&
+		hdr[7] == 3 &&
 		fread(gui->artGreyBuf, 1, ART_W * ART_H, f) == ART_W * ART_H) {
 		int i;
-		if (hdr[7] == 2 &&
-			fread(gui->artRGBBuf, 1, ART_W * ART_H * 3, f) == ART_W * ART_H * 3) {
-			/* v2: grey + RGB loaded */
+		if (fread(gui->artRGBBuf, 1, ART_W * ART_H * 3, f) == ART_W * ART_H * 3) {
+			/* grey + RGB loaded */
 		} else {
-			/* v1 or partial: derive RGB from grey */
+			/* cut short: derive RGB from grey */
 			for (i = 0; i < ART_W * ART_H; i++) {
 				unsigned char g = gui->artGreyBuf[i];
 				gui->artRGBBuf[i * 3    ] = g;
@@ -3152,7 +3156,8 @@ static void SaveArtworkCache(HelixAmp3Gui *gui)
 	char dir[64];
 	char path[HELIXAMP3_MAX_PATH];
 	FILE *f;
-	static const unsigned char hdr[8] = { 'M','3','A','G','6','4','\0', 2 };
+	/* Version 3: small pictures have no gaps.  Older files are decoded again. */
+	static const unsigned char hdr[8] = { 'M','3','A','G','6','4','\0', 3 };
 
 	if (!gui->artCacheEnabled || !gui->inputName[0] || !gui->artValid)
 		return;
@@ -3356,6 +3361,7 @@ static int DecodeFaviconJpegToGrey(const unsigned char *jpegData, unsigned long 
 			}
 		}
 	}
+	ArtworkFillGaps(greyOut, rgbOut, greyCount, outW, outH, info.m_width, info.m_height);
 	return 0;
 }
 
@@ -3482,6 +3488,7 @@ static int DecodeFaviconPngToGrey(const unsigned char *pngData, unsigned long pn
 			}
 		}
 	}
+	ArtworkFillGaps(greyOut, rgbOut, greyCount, outW, outH, (int)width, (int)height);
 	return 0;
 }
 #endif /* ENABLE_PNG_ARTWORK */
@@ -3576,6 +3583,7 @@ static int DecodeFaviconWebpToGrey(const unsigned char *webpData, unsigned long 
 			}
 		}
 	}
+	ArtworkFillGaps(greyOut, rgbOut, greyCount, outW, outH, (int)width, (int)height);
 	return 0;
 }
 #endif /* ENABLE_WEBP_ARTWORK */
@@ -3681,6 +3689,7 @@ static int DecodeIcoDibToGrey(const unsigned char *dib, unsigned long dibBytes,
 				rgbOut[i * 3 + 2] = (unsigned char)((bAccum[i] + half) / c);
 			}
 		}
+	ArtworkFillGaps(greyOut, rgbOut, greyCount, outW, outH, (int)width, (int)height);
 	return 0;
 }
 
@@ -4115,7 +4124,8 @@ static void ReleaseArtColorPens(HelixAmp3Gui *gui)
 static void BuildArtColorPens(HelixAmp3Gui *gui)
 {
 	struct ColorMap *cm;
-	int i;
+	unsigned long chosen[ART_COLOR_CACHE];
+	int i, colours;
 
 	ReleaseArtColorPens(gui);
 	if (!gui->win || !gui->artValid)
@@ -4124,26 +4134,21 @@ static void BuildArtColorPens(HelixAmp3Gui *gui)
 	if (!cm)
 		return;
 
-	/* Pass 1: build pen cache from unique undithered pixel colours. */
-	for (i = 0; i < ART_W * ART_H; i++) {
-		const unsigned char *p = &gui->artRGBBuf[i * 3];
-		unsigned long key = ((unsigned long)p[0] << 16) |
-		                    ((unsigned long)p[1] <<  8) | p[2];
-		int j;
-		for (j = 0; j < gui->artPenCacheUsed; j++)
-			if (gui->artPenCache[j].key == key)
-				break;
-		if (j == gui->artPenCacheUsed && gui->artPenCacheUsed < ART_COLOR_CACHE) {
-			ULONG r32 = (ULONG)p[0] | ((ULONG)p[0] << 8) | ((ULONG)p[0] << 16) | ((ULONG)p[0] << 24);
-			ULONG g32 = (ULONG)p[1] | ((ULONG)p[1] << 8) | ((ULONG)p[1] << 16) | ((ULONG)p[1] << 24);
-			ULONG b32 = (ULONG)p[2] | ((ULONG)p[2] << 8) | ((ULONG)p[2] << 16) | ((ULONG)p[2] << 24);
-			gui->artPenCache[j].key = key;
-			gui->artPenCache[j].pen = ObtainBestPen(cm, r32, g32, b32,
-				OBP_FailIfBad, (Tag)FALSE, TAG_DONE);
-			gui->artPenCacheUsed++;
-		}
+	/* Pass 1: ask the screen for the colours that best stand for the whole
+	 * picture.  Taking the first 64 found from the top gave a cover with a
+	 * blue sky nothing but blues. */
+	colours = ArtworkChooseColours(gui->artRGBBuf, ART_W * ART_H, chosen,
+		ART_COLOR_CACHE);
+	for (i = 0; i < colours; i++) {
+		ULONG r = (chosen[i] >> 16) & 0xff;
+		ULONG g = (chosen[i] >> 8) & 0xff;
+		ULONG b = chosen[i] & 0xff;
+		gui->artPenCache[i].key = chosen[i];
+		gui->artPenCache[i].pen = ObtainBestPen(cm, r * 0x01010101UL,
+			g * 0x01010101UL, b * 0x01010101UL,
+			OBP_FailIfBad, (Tag)FALSE, TAG_DONE);
+		gui->artPenCacheUsed++;
 	}
-
 	if (!gui->artPenCacheUsed)
 		return;
 

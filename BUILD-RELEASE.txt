@@ -9,7 +9,7 @@ Run the automated checks first:
 
 make -f Makefile.amiga launcher-test interface-prefs-test skin-format-test skin-controls-test \
   skin-eq-decode-test skin-performance-test skin-sprite-test integer-stats-test \
-  gadtools-radio-layout-test playlist-format-test radio-metadata-test \
+  gadtools-radio-layout-test playlist-format-test artwork-scale-test radio-metadata-test \
   radio-oggflac-test radio-favourites-test display-text-test freeall-heads-test \
   aac-mulshift60-ref-test ogg-mulshift60-ref-test wma-mulshift-ref-test \
   flac-lpc-ref-test mpeg25-decode-test fdct32-lowbands-test \
@@ -20,7 +20,7 @@ make -f Makefile.amiga launcher-test interface-prefs-test skin-format-test skin-
 
 make -f Makefile.amiga clean
 make -f Makefile.amiga release CPU=30 RADIO=1 SSL=1 SSLCERTS=1 \
-  RELEASE_NAME=MintAMP-v2.0.1-68030
+  RELEASE_NAME=MintAMP-v2.0.2-68030
 
 68060 drawer (including FPU-less 68060)
 ------------------------------------
@@ -28,7 +28,7 @@ make -f Makefile.amiga release CPU=30 RADIO=1 SSL=1 SSLCERTS=1 \
 make -f Makefile.amiga clean
 make -f Makefile.amiga release CPU=60 \
   ASM60_GROUPS="lowrate060 huffman midside planars8" \
-  RADIO=1 SSL=1 SSLCERTS=1 RELEASE_NAME=MintAMP-v2.0.1-68060
+  RADIO=1 SSL=1 SSLCERTS=1 RELEASE_NAME=MintAMP-v2.0.2-68060
 
 Always clean when changing CPU, compiler or optimisation options. The second
 clean leaves the first packaged drawer intact. Do not mix decoder modules
@@ -60,7 +60,7 @@ measurements and successful cross-compilation do not establish Amiga playback
 headroom: test each drawer on a real 68030 and 68060 (audio.device playback,
 skin and Classic windows, radio over HTTPS) before uploading to Aminet.
 
-Aminet upload: archive release/MintAMP-v2.0.1-68030, release/MintAMP-v2.0.1-68060
+Aminet upload: archive release/MintAMP-v2.0.2-68030, release/MintAMP-v2.0.2-68060
 and their .info files together as MintAMP2.lha, and upload
 release/MintAMP.readme beside it as MintAMP2.readme. MintAMP.lha on Aminet is
 MintAMP Classic, from the classic branch: do not replace it.
